@@ -1,0 +1,6 @@
+fastapi==0.168.*
+httpx==0.29.*
+pytest==8.*
+respx==0.23.*
+kafka-python==3.0.*
+testcontainers==4.15.*
