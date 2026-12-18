@@ -32,8 +32,8 @@ bookoverflow/
     kafka.py          publishes each suggestion to Kafka as JSON, and the serializers
     main.py           the application as it runs, with its settings from the environment
 tests/
-    conftest.py              starts Kafka once for the run
-    kafka_stack.py           the Testcontainers set-up for Kafka
+    conftest.py              starts Kafka once for the run, and the Deployagram Collector
+    kafka_stack.py           the Testcontainers set-up for Kafka, on a network of its own
     support.py               the client for the application, and the book and address the tests use
     test_suggestion.py       service tests: the book, the publish, and the 400 and 500 responses
     test_kafka_publish.py    the suggestion is read back from the topic as JSON
@@ -55,6 +55,23 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m pytest
 ```
+
+## Deployagram
+
+The tests are instrumented with Deployagram. The calls are recorded on the Collector:
+
+| Call | How it is recorded |
+|---|---|
+| AliceA to BookOverflow (the HTTP call) | The test records it, through `ask_bookoverflow` in `tests/support.py` |
+| BookOverflow to ClassicBooks (the HTTP client) | `deployagram-respx` records each call to the stub, as httpx makes it |
+| BookOverflow to `SuppliedSuggestionsTopic` (the produced message) | `deployagram-kafka-python` records each message once the broker acknowledges it |
+
+There is no Proxy, so the run does not start one. The Collector is started (or the shared one is reused) in Kafka runtime
+mode. The tests start Kafka in Docker on a network of their own, attach the Collector to that network, and detach it at the end.
+
+To run the tests with Deployagram, copy the `.env` and `.deployagram` files into this folder. Neither is checked in.
+
+The `deployagram-*` packages (`deployagram-environment`, `deployagram-kafka`, `deployagram-kafka-python`, `deployagram-respx`, `deployagram-core`, `deployagram-logger-client`) are pinned in `requirements.txt`, so `pip install -r requirements.txt` installs them from PyPI.
 
 ## License Files
 
